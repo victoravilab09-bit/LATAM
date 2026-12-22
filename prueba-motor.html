@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba del motor 3D — LATAM</title>
+<style>
+html,body{margin:0;min-height:100%;background:#14242b;color:#fff;font:16px system-ui;padding:16px;box-sizing:border-box}
+#status{white-space:pre-wrap;background:#263944;border:1px solid #8aa;border-radius:12px;padding:16px}
+canvas{display:block;width:100%;max-width:520px;height:auto;margin:18px auto;border-radius:12px}
+</style>
+</head>
+<body>
+<h2>Prueba del motor 3D de LATAM</h2>
+<pre id="status">Comprobando Three.js…</pre>
+<script src="./three.min.js" onerror="document.getElementById('status').textContent='ERROR: el navegador no pudo descargar three.min.js desde GitHub Pages.'"></script>
+<script>
+(function(){
+ const status=document.getElementById('status');
+ try{
+  if(!window.THREE){status.textContent='ERROR: el archivo se descargó, pero window.THREE no está disponible.';return;}
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x9bd6e5);
+  const camera=new THREE.PerspectiveCamera(60,1,.1,100);
+  camera.position.set(0,0,5);
+  const renderer=new THREE.WebGLRenderer({antialias:false});
+  renderer.setPixelRatio(1);
+  renderer.setSize(Math.min(520,innerWidth-32),260);
+  document.body.appendChild(renderer.domElement);
+  const geo=new THREE.BoxGeometry(1.4,1.4,1.4);
+  const mat=new THREE.MeshNormalMaterial();
+  const cube=new THREE.Mesh(geo,mat);
+  scene.add(cube);
+  cube.rotation.x=.35;cube.rotation.y=.55;
+  renderer.render(scene,camera);
+  status.textContent='CORRECTO: Three.js '+THREE.REVISION+' está cargado y WebGL funciona. El cubo de colores debe verse debajo.';
+ }catch(e){
+  status.textContent='ERROR AL CREAR EL MOTOR 3D:\\n'+(e&&e.stack||e);
+ }
+})();
+</script>
+</body>
+</html>
