@@ -31,7 +31,7 @@ button{transition:transform .08s,filter .08s;-webkit-user-select:none;user-selec
 <script>
 setTimeout(()=>{if(!window.__latamStarted){let box=document.getElementById('latam-error');if(!box){box=document.createElement('pre');box.id='latam-error';box.style.cssText='position:fixed;z-index:99999;left:8px;right:8px;bottom:8px;max-height:45vh;overflow:auto;padding:12px;background:#240d12;color:#fff;border:2px solid #ff7777;border-radius:10px;font:12px/1.4 monospace;white-space:pre-wrap';document.body.appendChild(box);}box.textContent='LATAM no pudo iniciar el motor 3D. Comprueba la conexión a internet o la carga de Three.js.';}},9000);
 </script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" onerror="document.getElementById('latam-error')?.remove();document.body.insertAdjacentHTML('beforeend','<pre id=latam-error style=\"position:fixed;z-index:99999;inset:auto 8px 8px;padding:12px;background:#240d12;color:white;border:2px solid #ff7777;border-radius:10px\">No se pudo descargar el motor 3D. Comprueba la conexión.</pre>"></script>
+<script src="./three.min.js" onerror="document.getElementById('latam-error')?.remove();document.body.insertAdjacentHTML('beforeend','<pre id=latam-error style=\"position:fixed;z-index:99999;inset:auto 8px 8px;padding:12px;background:#240d12;color:white;border:2px solid #ff7777;border-radius:10px\">No se pudo descargar el motor 3D. Comprueba la conexión.</pre>"></script>
 <script>
 const THREE = window.THREE;
 if(!THREE) throw new Error('Three.js no se cargó desde CDN');
