@@ -34,7 +34,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9d8df);scene.fog=new THREE.Fog(0xb9d8df,48,112);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,150);
 const renderer=new THREE.WebGLRenderer({antialias:(devicePixelRatio||1)<=1.5,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdff1ff,0x687b61,1.7));const sun=new THREE.DirectionalLight(0xffe6b8,2.4);sun.position.set(-15,28,16);scene.add(sun);const fillLight=new THREE.DirectionalLight(0xc8e7ff,.42);fillLight.position.set(18,12,-20);scene.add(fillLight);
+const hemi=new THREE.HemisphereLight(0xdff1ff,0x687b61,1.7);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe6b8,2.4);sun.position.set(-15,28,16);scene.add(sun);const fillLight=new THREE.DirectionalLight(0xc8e7ff,.42);fillLight.position.set(18,12,-20);scene.add(fillLight);
 const mats={};function M(name,color){return mats[name]||(mats[name]=new THREE.MeshLambertMaterial({color}));}
 const grass=M('grass',0x78ad70),road=M('road',0x55595a),side=M('side',0xd8cbb0),white=M('white',0xf6eddc),glass=M('glass',0x83c5d1),brick=M('brick',0xb86f50),terra=M('terra',0xd58d68),cream=M('cream',0xe6d7b6),pink=M('pink',0xc98280),yellow=M('yellow',0xd8b65f),blue=M('blue',0x86aab2),green=M('green',0x779477),dark=M('dark',0x343a40),wood=M('wood',0x80583c),leaf=M('leaf',0x3e8154),trunk=M('trunk',0x76513a),skin=M('skin',0xc98d66),shirt=M('shirt',0x3979a5),pants=M('pants',0x34455b),dogfur=M('dogfur',0xb77c48);
 const geo={box:new THREE.BoxGeometry(1,1,1),sphere:new THREE.SphereGeometry(1,7,5),cyl:new THREE.CylinderGeometry(.22,.28,1,6),cone:new THREE.ConeGeometry(1,1,6)};
@@ -263,7 +263,15 @@ function makeIndependentZone(id){
  return root;
 }
 for(const id of ['market','palmas','arcos','park'])makeIndependentZone(id);
-let busMapOpen=false;
+
+// Paradas visibles en los mapas independientes: siempre puedes volver a viajar.
+for(const id of ['palmas','arcos','park']){
+ const root=zoneRoots[id],woodStop=M('busStopWood_'+id,0x80583c),roofStop=M('busStopRoof_'+id,0x2f806f);
+ block(0,1.05,-18,4.2,.16,1.35,woodStop,root);block(0,2.2,-18.45,4.5,.16,2.0,roofStop,root);
+ for(const x of [-1.9,1.9])block(x,1.5,-18.45,.12,2.5,.12,woodStop,root);
+ const sign=label('BUS · 10 PESOS',2.6,'#245c50',0,2.9,-18.45,root);
+}
+\nlet busMapOpen=false;
 const busPanel=document.createElement('div');busPanel.id='busPanel';busPanel.style.cssText='position:fixed;z-index:20;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:#101b22d9;pointer-events:auto;text-shadow:none;color:#fff;font-family:system-ui';
 busPanel.innerHTML='<div style="width:min(520px,96vw);max-height:88vh;overflow:auto;background:#263b3b;border:3px solid #e4c477;border-radius:20px;padding:16px;box-shadow:0 12px 40px #0009"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div style="font-size:21px;font-weight:900">🚌 Terminal del barrio</div><div style="font-size:12px;opacity:.8">Mapas independientes · cada destino carga su propio escenario · 10 pesos</div></div><button id="closeBus" style="width:38px;height:38px;border-radius:50%;font-size:20px">×</button></div><div style="margin:14px 0 9px;padding:8px;border-radius:14px;background:#b8c9a0;color:#26352c"><svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Mapa esquemático de las zonas"><path d="M160 74 L160 22 M160 74 L52 74 M160 74 L268 74 M160 74 L160 130" stroke="#f7f0d9" stroke-width="12" stroke-linecap="round"/><path d="M160 74 L160 22 M160 74 L52 74 M160 74 L268 74 M160 74 L160 130" stroke="#6d7770" stroke-width="2" stroke-dasharray="5 6"/><g fill="#2f5d50" stroke="#fff" stroke-width="3"><circle cx="160" cy="74" r="18"/><circle cx="160" cy="22" r="11"/><circle cx="52" cy="74" r="11"/><circle cx="268" cy="74" r="11"/><circle cx="160" cy="130" r="11"/></g><g font-size="10" font-weight="bold" fill="#26352c" text-anchor="middle"><text x="160" y="9">MERCADO</text><text x="52" y="58">LAS PALMAS</text><text x="268" y="58">LOS ARCOS</text><text x="160" y="101">PUENTE</text><text x="160" y="148">PARQUE</text></g></svg></div><div id="busMap" style="position:relative;margin:9px 0 14px;padding:12px;border-radius:14px;background:#b8c9a0;color:#26352c;display:grid;grid-template-columns:1fr 1fr;gap:9px"></div><div style="font-size:11px;opacity:.75;text-align:center">Cada destino carga un mapa separado. En todos encontrarás una parada para regresar o visitar otra zona.</div></div>';
 document.body.appendChild(busPanel);
@@ -288,7 +296,7 @@ function travelToZone(dest){if(travelling)return;travelling=true;coins-=10;coinD
   player.position.set(0,0,9);player.rotation.y=0;yaw=yawTarget=0;
  }else{
   exteriorRoots.forEach(o=>o.visible=false);Object.values(zoneRoots).forEach(g=>g.visible=false);
-  zoneRoots[currentZone].visible=true;if(currentZone==='market')player.position.set(-34,0,22);else player.position.set(0,0,3);player.rotation.y=0;yaw=yawTarget=0;
+  zoneRoots[currentZone].visible=true;if(currentZone==='market')player.position.set(-34,0,22);else player.position.set(0,0, currentZone==='market'?22:currentZone==='palmas'? -14:currentZone==='arcos'?-14:currentZone==='park'?-14:3);player.rotation.y=0;yaw=yawTarget=0;
  }
  moveVelX=moveVelZ=0;vy=0;grounded=true;
  companionRoot.visible=dogFollowing||currentZone==='home';
@@ -319,7 +327,7 @@ function interact(){
  say('No hay nadie cerca. Busca una puerta o acércate a un personaje.');
 }
 document.getElementById('talk').addEventListener('pointerdown',interact);
-var boost=false,energy=1;const sprintBtn=document.getElementById('sprint');sprintBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(!boost&&energy<.05)return;boost=!boost;beep(boost?500:300,boost?900:200);});const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.1);
+var boost=false,energy=1;const sprintBtn=document.getElementById('sprint');sprintBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(!boost&&energy<.05)return;boost=!boost;beep(boost?500:300,boost?900:200);});const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.1);updateDayNight(dt);
  let ix=joy.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iz=-joy.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);if(travelling){ix=0;iz=0;boost=false;}
  const rawLen=Math.hypot(ix,iz),inputLen=Math.min(1,rawLen);if(rawLen>1){ix/=rawLen;iz/=rawLen;}
  // Movimiento relativo a lo que el jugador ve: arriba siempre va hacia
@@ -433,13 +441,46 @@ function shopTick(dt){const t=performance.now()/1000;tail.rotation.z=Math.sin(t*
  if(held){const r=player.userData.rig;r.arms.forEach(a=>a.rotation.x=-1.25);}
  if(inside==='shop')talkBtn.textContent=onCounter?'PAGAR':held?(nearP(2.4,.8)?'DEJAR':'USAR'):shelfItem()?'TOMAR':'USAR';}
 // ---- cielo ----
-const sky=new THREE.Mesh(new THREE.SphereGeometry(125,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){gl_FragColor=vec4(mix(vec3(.75,.87,.92),vec3(.2,.48,.85),pow(max(h,0.),.55)),1.);}'}));
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{skyTop:{value:new THREE.Color(0x337fc2)},skyBottom:{value:new THREE.Color(0xc7e6f5)}},vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 skyTop;uniform vec3 skyBottom;varying float h;void main(){float t=pow(max(h,0.),.55);gl_FragColor=vec4(mix(skyBottom,skyTop,t),1.);}'});const sky=new THREE.Mesh(new THREE.SphereGeometry(125,24,16),skyMat);
 const air=new THREE.Group();scene.add(air);air.add(sky);
 const cc=document.createElement('canvas');cc.width=256;cc.height=128;const ck=cc.getContext('2d');
 for(let i=0;i<40;i++){const x=55+Math.random()*146,y=55+Math.random()*30,r=18+Math.random()*26,g=ck.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');ck.fillStyle=g;ck.fillRect(0,0,256,128);}
 const cm=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cc),fog:false,depthWrite:false});
 const clouds=Array.from({length:18},(_,i)=>{const c=new THREE.Sprite(cm),w=22+Math.random()*24;c.scale.set(w,w*.45,1);c.position.set(Math.random()*180-90,16+Math.random()*26,Math.sin(i*2.4)*75);air.add(c);return c;});
-// ---- palomas ----
+
+// ---- ciclo de día, tarde y noche compartido por TODOS los mapas ----
+const dayClock={elapsed:0,cycle:240,phase:'DÍA'};
+const moon=new THREE.Mesh(new THREE.SphereGeometry(3.1,18,14),new THREE.MeshBasicMaterial({color:0xf1f2e8}));
+const moonGlow=new THREE.PointLight(0x9bb8e8,0,95);air.add(moon);air.add(moonGlow);
+const starMat=new THREE.MeshBasicMaterial({color:0xffffff});
+const stars=new THREE.Group();air.add(stars);
+for(let i=0;i<105;i++){const a=Math.random()*Math.PI*2,e=.12+Math.random()*1.25,r=108;const q=new THREE.Mesh(new THREE.SphereGeometry(.16+Math.random()*.12,5,4),starMat);q.position.set(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r);stars.add(q);}
+function smoothColor(a,b,t){return new THREE.Color(a).lerp(new THREE.Color(b),THREE.MathUtils.clamp(t,0,1));}
+function updateDayNight(dt){
+ dayClock.elapsed=(dayClock.elapsed+dt)%(dayClock.cycle);
+ const p=dayClock.elapsed/dayClock.cycle, day=Math.max(0,Math.sin(p*Math.PI*2-Math.PI/2));
+ const sunUp=Math.max(0,Math.sin(p*Math.PI*2-Math.PI/2));
+ const dusk=Math.max(0,1-Math.abs(p-.5)/.16);
+ const night=1-THREE.MathUtils.clamp(sunUp*1.35,0,1);
+ const dawn=Math.max(0,1-Math.abs(p-.02)/.10);
+ const top=smoothColor(0x2863a0,0x397fc1,THREE.MathUtils.clamp(sunUp*1.5,0,1));
+ const sunsetTop=smoothColor(0x397fc1,0x9b4c65,dusk);
+ const eveningTop=smoothColor(sunsetTop,0x07152f,night);
+ const bottom=smoothColor(0xc8e5f2,0xf6a36c,dusk);
+ const horizon=smoothColor(bottom,0x101d39,night);
+ skyMat.uniforms.skyTop.value.copy(eveningTop);skyMat.uniforms.skyBottom.value.copy(horizon);
+ const light=Math.max(.16,sunUp);
+ sun.intensity=.10+2.25*light;sun.color.copy(smoothColor(0xffa36d,0xfff0d0,THREE.MathUtils.clamp(sunUp*1.5,0,1)));
+ hemi.intensity=.28+1.45*light;fillLight.intensity=.08+.34*light;
+ sun.position.set(player.position.x-15,Math.max(-8,28*sunUp),player.position.z+16);sun.target.position.copy(player.position);
+ moon.position.set(player.position.x+40,player.position.y+43,player.position.z-75);
+ moonGlow.position.copy(moon.position);moonGlow.intensity=.15+night*.85;
+ moon.visible=night>.12;stars.visible=night>.28;
+ clouds.forEach(c=>{c.material.opacity=.18+.82*light;});
+ const fogColor=smoothColor(0x9bbfce,0x101d39,night);scene.fog.color.copy(fogColor);scene.background.copy(fogColor);
+ dayClock.phase=p<.39?'DÍA':p<.61?'TARDE':'NOCHE';
+}
+\n// ---- palomas ----
 const gray=M('dove',0x8d97a6),neck=M('doveNeck',0x5e7a78),rnd=(a,b)=>a+Math.random()*(b-a);
 const birds=Array.from({length:10},()=>{const g=new THREE.Group();spherePart(g,0,.2,0,.14,.13,.25,gray);const head=spherePart(g,0,.37,.19,.09,.09,.09,neck);spherePart(g,0,.35,.29,.025,.02,.05,amber);
 const wings=[-1,1].map(e=>{const w=new THREE.Group();w.position.set(e*.1,.25,0);g.add(w);block(e*.18,0,-.02,.36,.03,.22,gray,w);return w;});
