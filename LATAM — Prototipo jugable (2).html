@@ -206,6 +206,16 @@ const busDestinations=[
 // Al viajar se oculta el mundo anterior y se activa únicamente el mapa elegido.
 let currentZone='home';
 const zoneRoots={},zoneColliders={},streetLampLights=[],pharmacies=[];
+
+ // Alumbrado público del mapa principal (Barrio del Puente).
+ const homeLampMetal=M('homeLampMetal',0x343a40),homeBulbMat=new THREE.MeshBasicMaterial({color:0xffe6ad});
+ for(let x=-80;x<=80;x+=20)for(const z of [-8,8]){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,5.8,7),homeLampMetal);pole.position.set(x,2.9,z);scene.add(pole);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(1.25,.12,.12),homeLampMetal);arm.position.set(x+.48,5.55,z);scene.add(arm);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),homeBulbMat);bulb.position.set(x+.98,5.45,z);scene.add(bulb);
+  const glow=new THREE.PointLight(0xffd99a,0,15);glow.position.copy(bulb.position);scene.add(glow);streetLampLights.push({glow,bulb});
+ }
+
 function makeIndependentZone(id){
  const root=new THREE.Group();root.name='Mapa independiente: '+id;scene.add(root);root.visible=false;
  const coll=[];zoneRoots[id]=root;zoneColliders[id]=coll;
