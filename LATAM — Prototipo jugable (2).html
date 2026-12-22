@@ -205,7 +205,7 @@ const busDestinations=[
 // Cada destino tiene su propio grupo de escenario y sus propios límites físicos.
 // Al viajar se oculta el mundo anterior y se activa únicamente el mapa elegido.
 let currentZone='home';
-const zoneRoots={},zoneColliders={};
+const zoneRoots={},zoneColliders={},streetLampLights=[],pharmacies=[];
 function makeIndependentZone(id){
  const root=new THREE.Group();root.name='Mapa independiente: '+id;scene.add(root);root.visible=false;
  const coll=[];zoneRoots[id]=root;zoneColliders[id]=coll;
@@ -244,7 +244,7 @@ function makeIndependentZone(id){
   for(let i=0;i<5;i++){building(-27+i*13,16,8,7,4.5,[0xd58d68,0xe1c27c,0x86aaa0,0xc98280,0xe5d7b8][i],'house');building(-27+i*13,-17,8,7,4.5,[0xc98280,0xe6d7b6,0x86aab2,0xd8b65f,0xd58d68][i],'house');}
   for(let x=-30;x<=30;x+=12){treeZ(x,3,true);treeZ(x+5,-29,true);}for(let i=0;i<4;i++)residentZ(-18+i*12,-3,[0x3e7eaa,0x8b5d43,0x4e8c62,0x9b5a83][i]);
  }else if(id==='arcos'){
-  for(let side of [-1,1]){building(side*24,12,13,10,7,side<0?0xe6d7b6:0xd58d68,'colonial');for(let x=-16;x<=16;x+=8){b(x,2.2,side*10,.45,4.4,.45,trim);b(x,4.45,side*10,8,.35,.55,roof);}}
+  for(let side of [-1,1]){building(side*24,12,13,10,7,side<0?0xe6d7b6:0xd58d68,'colonial');for(let x=-16;x<=16;x+=8){b(x,7.5,side*10,.62,15,.62,trim);b(x,14.8,side*10,8,.5,.8,roof);b(x,10.7,side*10,7.4,.42,.65,trim);b(x,6.8,side*10,7.4,.42,.65,trim);}}
   for(let x=-28;x<=28;x+=14)treeZ(x,-23,false);for(let i=0;i<4;i++)residentZ(-18+i*12,-2,[0x3e7eaa,0x8b5d43,0x4e8c62,0x9b5a83][i]);
  }else if(id==='park'){
   // Parque: senderos, estanque, bancas y arbolado en un mapa propio.
@@ -256,7 +256,37 @@ function makeIndependentZone(id){
   // Plaza base de retorno: solo se usa el mapa original para el barrio de inicio.
   building(-24,15,12,9,5,0xd58d68);building(24,15,12,9,5,0xe6d7b6);
  }
- // Parada visible y funcional en todos los mapas independientes.
+
+ // Faroles de calle con luminarias reales: se encienden al anochecer.
+ const lampMat=mat('lampMetal',0x343a40),bulbMat=new THREE.MeshBasicMaterial({color:0xffe6ad});
+ for(const z of [-12,12,28])for(const x of [-29,-14,14,29]){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,5.8,7),lampMat);pole.position.set(x,2.9,z);root.add(pole);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(1.25,.12,.12),lampMat);arm.position.set(x+.48,5.55,z);root.add(arm);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),bulbMat);bulb.position.set(x+.98,5.45,z);root.add(bulb);
+  const glow=new THREE.PointLight(0xffd99a,0,15);glow.position.copy(bulb.position);root.add(glow);
+  streetLampLights.push({glow,bulb});
+ }
+ // Dos farmacias: una en el Mercado y otra en el Parque, con la misma tienda funcional.
+ if(id==='market'||id==='park'){
+  const px=id==='market'?-48:-24,pz=id==='market'?20:14;
+  const shop=new THREE.Group();shop.position.set(px,0,pz);root.add(shop);
+  block(0,2.1,0,10,4.2,7,mat('pharmacyWall',0xf1e8d6),shop);
+  block(0,4.35,0,10.3,.28,7.3,mat('pharmacyRoof',0x2e8b68),shop);
+  block(0,3.55,3.57,8.2,.8,.18,mat('pharmacySign',0x168653),shop);
+  const sign=label('FARMACIA VIDA',5,'#168653',0,3.58,3.7,shop);
+  block(-2,1.5,3.62,1.4,2.5,.1,glassZ,shop);block(2,1.5,3.62,1.4,2.5,.1,glassZ,shop);
+  const pharmacist=residentZ(px+1.2,pz+5,0x258b65);
+  const mascot=new THREE.Group();mascot.position.set(px+6,0,pz+5);root.add(mascot);
+  const suit=mat('mascotSuit',0x2c9b69),face=mat('mascotFace',0xf1c49a),whiteSuit=mat('mascotWhite',0xf7f2e8);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.62,.72,1.35,10),suit);body.position.y=1.05;mascot.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.72,12,10),whiteSuit);head.position.y=2.05;mascot.add(head);
+  const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),face);muzzle.position.set(0,1.92,.57);mascot.add(muzzle);
+  for(const ex of [-.23,.23]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),dark);eye.position.set(ex,2.17,.63);mascot.add(eye);}
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.5,.56,.2,10),suit);cap.position.y=2.73;mascot.add(cap);
+  label('¡CUIDA TU SALUD!',2.6,'#176c4d',0,3.1,0,mascot);
+  pharmacies.push({id,x:px,z:pz,mascot,pharmacist});
+ }
+\n // Parada visible y funcional en todos los mapas independientes.
  const stopColor=mat('stop',0x287b62);b(0,1.5,-18,5.5,3,.22,stopColor);b(0,3.1,-18,6,.18,2.2,trim);b(-2.4,1.1,-18,.16,2.2,.16,woodZ);b(2.4,1.1,-18,.16,2.2,.16,woodZ);
  b(0,2.35,-17.82,2.7,.5,.08,mat('sign',0xf3d26b));
  for(let x of [-2.7,2.7])addCol(x,-18,.35,.35);
@@ -306,14 +336,22 @@ function travelToZone(dest){if(travelling)return;travelling=true;coins-=10;coinD
 busMap.addEventListener('click',e=>{const b=e.target.closest('[data-zone]');if(!b)return;const dest=busDestinations.find(d=>d.id===b.dataset.zone);if(!dest)return;if(coins<10){say('Te faltan monedas. El pasaje cuesta 10 pesos.');return;}travelToZone(dest);});
 function buyMarketProduct(prod){if(coins<prod.price){say('Puesto de '+prod.name+': te faltan monedas.');return;}coins-=prod.price;coinDisplay.textContent=coins;addItem(prod.name);say('¡Compraste '+prod.name+' por '+prod.price+' pesos! Lo guardé en tu mochila.');}
 function dist(a,b){return a.position.distanceTo(b.position)}
-function interact(){
+
+const pharmacyPanel=document.createElement('div');pharmacyPanel.style.cssText='position:fixed;z-index:35;inset:0;display:none;align-items:center;justify-content:center;background:#07131dcc;padding:18px;font:15px system-ui;color:#26352c';
+pharmacyPanel.innerHTML='<div style="width:min(390px,95vw);background:#f4eddd;border:3px solid #27845e;border-radius:18px;padding:18px;box-shadow:0 12px 40px #0009"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:21px">🏥 Farmacia Vida</b><button id="pharmacyClose" style="font-size:22px">×</button></div><p>Medicamentos para recuperar únicamente tu salud.</p><div id="medicineList" style="display:grid;gap:9px"></div><small>Los medicamentos no aumentan hambre ni monedas.</small></div>';
+document.body.appendChild(pharmacyPanel);
+const medicineStock=[{name:'Curitas',price:8,heal:15},{name:'Jarabe',price:18,heal:35},{name:'Botiquín',price:35,heal:70}];
+function openPharmacy(){pharmacyPanel.style.display='flex';document.getElementById('medicineList').innerHTML=medicineStock.map((m,i)=>'<button data-med="'+i+'" style="padding:12px;border:0;border-radius:10px;background:#d5e8d9;color:#173e2b;text-align:left"><b>'+m.name+'</b> · '+m.price+' pesos <span style="float:right">+ '+m.heal+' salud</span></button>').join('');}
+document.getElementById('pharmacyClose').onclick=()=>pharmacyPanel.style.display='none';
+document.getElementById('medicineList').addEventListener('click',e=>{const b=e.target.closest('[data-med]');if(!b)return;const m=medicineStock[Number(b.dataset.med)];if(hp>=100){say('Tu salud ya está completa.');return;}if(coins<m.price){say('Te faltan monedas para comprar '+m.name+'.');return;}coins-=m.price;coinDisplay.textContent=coins;hp=Math.min(100,hp+m.heal);ghost=Math.max(ghost,hp);say('Compraste '+m.name+'. Recuperaste '+m.heal+' puntos de salud.');pharmacyPanel.style.display='none';});
+\nfunction interact(){
  if(bossUse())return;
  if(inside==='home'){homeUse();return;}
  if(busMapOpen){closeBusMap();return;}
 
  if(inside==='shop'){shopUse();return;}
  if(inside){if(player.position.z>3.15){exitInterior();return;}if(inside==='shop'){if(Math.hypot(player.position.x,player.position.z-2.4)<2.5){say('Cajero de OCSO: ¡Buenas! Por ahora solo estamos mirando, pero pronto podrás comprar mecato.');return;}const nearbyProduct=shopProducts.map(p=>({...p,d:Math.hypot(player.position.x-p.x,player.position.z-p.z)})).sort((a,b)=>a.d-b.d)[0];if(nearbyProduct&&nearbyProduct.d<2.15){buyProduct(nearbyProduct);return;}if(Math.hypot(player.position.x+4.5,player.position.z+3.7)<1.8){say('Nevera: hace un frío sospechoso. ¡Mejor ciérrala!');return;}}else{if(Math.hypot(player.position.x+3.8,player.position.z+2)<2){say('Sofá de la casa. Aquí podrás descansar en futuras versiones.');return;}if(Math.hypot(player.position.x-3.7,player.position.z+2)<2){say('Armario: aquí podrás guardar ropa y objetos cuando exista el inventario.');return;}if(Math.hypot(player.position.x,player.position.z+3.8)<1.8){say('Tu cama. Un buen lugar para guardar la partida más adelante.');return;}}say('Explora el lugar. Acércate a la salida para volver a la calle.');return;}
- const flatDist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ const flatDist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);\n const pharmacy=pharmacies.find(q=>q.id===currentZone&&Math.hypot(player.position.x-q.x,player.position.z-q.z)<8);if(pharmacy){openPharmacy();say('Farmacia Vida: medicamentos para tu salud.');return;}
  if(currentZone==='home'&&flatDist(player.position,shopDoor)<1.55){enterInterior('shop');return;}
  if(currentZone==='home'&&flatDist(player.position,homeDoor)<1.55){enterInterior('home');return;}
  if(currentZone==='home'&&dist(player,doña)<4.2){if(quest===0){quest=1;task.textContent='Ve al Mercado y busca a Firulais entre los puestos.';say('Doña Lucha: ¡Ay, muchacho! Se me perdió Firulais. Lo vi por el Mercado, entre los puestos de comida. ¿Me ayudas a encontrarlo?');}else if(quest===1)say('Doña Lucha: ¡Por favor, busca a Firulais en el Mercado! Pregunta por los puestos de comida.');else say('Doña Lucha: ¡Gracias por devolver a Firulais! Eres un sol.');return;}
@@ -469,7 +507,7 @@ function updateDayNight(dt){
  const bottom=smoothColor(0xc8e5f2,0xf6a36c,dusk);
  const horizon=smoothColor(bottom,0x101d39,night);
  skyMat.uniforms.skyTop.value.copy(eveningTop);skyMat.uniforms.skyBottom.value.copy(horizon);
- const light=Math.max(.16,sunUp);
+ const light=Math.max(.16,sunUp);\n streetLampLights.forEach(({glow,bulb})=>{glow.intensity=night>.25?1.8:0;bulb.visible=night>.25;});
  sun.intensity=.10+2.25*light;sun.color.copy(smoothColor(0xffa36d,0xfff0d0,THREE.MathUtils.clamp(sunUp*1.5,0,1)));
  hemi.intensity=.28+1.45*light;fillLight.intensity=.08+.34*light;
  sun.position.set(player.position.x-15,Math.max(-8,28*sunUp),player.position.z+16);sun.target.position.copy(player.position);
