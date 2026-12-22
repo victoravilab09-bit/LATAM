@@ -477,7 +477,7 @@ function updateDayNight(dt){
  moonGlow.position.copy(moon.position);moonGlow.intensity=.15+night*.85;
  moon.visible=night>.12;stars.visible=night>.28;
  clouds.forEach(c=>{c.material.opacity=.18+.82*light;});
- const fogColor=smoothColor(0x9bbfce,0x101d39,night);scene.fog.color.copy(fogColor);scene.background.copy(fogColor);
+ const fogColor=smoothColor(0x9bbfce,0x101d39,night);if(scene.fog)scene.fog.color.copy(fogColor);scene.background.copy(fogColor);
  dayClock.phase=p<.39?'DÍA':p<.61?'TARDE':'NOCHE';
 }
 \n// ---- palomas ----
